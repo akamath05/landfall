@@ -1,0 +1,28 @@
+[project]
+name = "landfall-pipeline"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pyspark>=4.0,<5",
+    "shapely>=2.0",
+    "pyshp>=2.3",
+    "pyyaml>=6.0",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+landfall-fetch = "landfall_pipeline.fetch:main"
+landfall-build = "landfall_pipeline.build:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["landfall_pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

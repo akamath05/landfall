@@ -1,0 +1,183 @@
+# Landfall ontology: the object types, link types and actions the platform knows about.
+# The pipeline writes one dataset per object type and link type that matches this file.
+# The API loads it at startup to validate writes, build search indexes and run actions.
+#
+# Property types: string, text (full-text searchable string), integer, double,
+# boolean, timestamp, string_array, integer_array.
+# Geometry: point (lat/lon properties), line or shape (GeoJSON in the "geometry" column).
+
+objectTypes:
+  Storm:
+    displayName: Storm
+    primaryKey: stormId
+    titleProperty: label
+    geometry: line
+    properties:
+      stormId: {type: string}
+      name: {type: text}
+      label: {type: text}
+      season: {type: integer}
+      startTime: {type: timestamp}
+      endTime: {type: timestamp}
+      maxWindKt: {type: integer}
+      minPressureMb: {type: integer}
+      peakCategory: {type: integer}
+      landfalls: {type: integer}
+      usLandfall: {type: boolean}
+      hasWindRadii: {type: boolean}
+      countiesAffected: {type: integer}
+      countiesHurricaneForce: {type: integer}
+      populationHurricaneForce: {type: integer}
+
+  TrackPoint:
+    displayName: Track point
+    primaryKey: pointId
+    titleProperty: pointId
+    geometry: point
+    properties:
+      pointId: {type: string}
+      stormId: {type: string}
+      time: {type: timestamp}
+      status: {type: string}
+      category: {type: integer}
+      landfall: {type: boolean}
+      lat: {type: double}
+      lon: {type: double}
+      windKt: {type: integer}
+      pressureMb: {type: integer}
+      # Wind radii in nautical miles by quadrant: NE, SE, SW, NW. Since 2004.
+      r34: {type: integer_array}
+      r50: {type: integer_array}
+      r64: {type: integer_array}
+
+  County:
+    displayName: County
+    primaryKey: fips
+    titleProperty: label
+    geometry: shape
+    properties:
+      fips: {type: string}
+      name: {type: text}
+      label: {type: text}
+      state: {type: string}
+      population: {type: integer}
+      landAreaSqMi: {type: double}
+      lat: {type: double}
+      lon: {type: double}
+
+  Hospital:
+    displayName: Hospital
+    primaryKey: hospitalId
+    titleProperty: name
+    geometry: point
+    properties:
+      hospitalId: {type: string}
+      name: {type: text}
+      address: {type: string}
+      city: {type: text}
+      state: {type: string}
+      zip: {type: string}
+      hospitalType: {type: string}
+      ownership: {type: string}
+      emergencyServices: {type: boolean}
+      rating: {type: integer}
+      lat: {type: double}
+      lon: {type: double}
+      geocode: {type: string}
+      status: {type: string, editable: true}
+      statusNote: {type: string, editable: true}
+
+  Shelter:
+    displayName: Shelter
+    primaryKey: shelterId
+    titleProperty: name
+    geometry: point
+    properties:
+      shelterId: {type: string}
+      name: {type: text}
+      address: {type: string}
+      city: {type: text}
+      state: {type: string}
+      zip: {type: string}
+      organization: {type: text}
+      evacuationCapacity: {type: integer}
+      postImpactCapacity: {type: integer}
+      wheelchairAccessible: {type: boolean}
+      generatorOnsite: {type: boolean}
+      floodplain100yr: {type: boolean}
+      surgeZone: {type: boolean}
+      status: {type: string}
+      lat: {type: double}
+      lon: {type: double}
+
+  Declaration:
+    displayName: FEMA declaration
+    primaryKey: declarationId
+    titleProperty: label
+    properties:
+      declarationId: {type: string}
+      disasterNumber: {type: integer}
+      declarationType: {type: string}
+      title: {type: text}
+      label: {type: text}
+      incidentType: {type: string}
+      state: {type: string}
+      declarationDate: {type: timestamp}
+      incidentBegin: {type: timestamp}
+      incidentEnd: {type: timestamp}
+      programs: {type: string_array}
+      countyCount: {type: integer}
+
+linkTypes:
+  stormTrack:
+    displayName: Track
+    from: Storm
+    to: TrackPoint
+    cardinality: one-to-many
+  stormAffectsCounty:
+    displayName: Affected counties
+    reverseDisplayName: Storms
+    from: Storm
+    to: County
+    cardinality: many-to-many
+    # Strongest wind band that reached the county: 34, 50 or 64 kt.
+    properties:
+      windKt: {type: integer}
+  declarationForStorm:
+    displayName: Storm
+    reverseDisplayName: FEMA declarations
+    from: Declaration
+    to: Storm
+    cardinality: many-to-one
+  declarationCoversCounty:
+    displayName: Designated counties
+    reverseDisplayName: FEMA declarations
+    from: Declaration
+    to: County
+    cardinality: many-to-many
+  hospitalInCounty:
+    displayName: County
+    reverseDisplayName: Hospitals
+    from: Hospital
+    to: County
+    cardinality: many-to-one
+  shelterInCounty:
+    displayName: County
+    reverseDisplayName: Shelters
+    from: Shelter
+    to: County
+    cardinality: many-to-one
+
+actionTypes:
+  # An action is the only way to change an object. The API checks parameters and
+  # preconditions, applies the edits in one transaction and writes an audit entry.
+  markEvacuating:
+    displayName: Mark evacuating
+    objectType: Hospital
+    parameters:
+      reason: {type: string, required: true, maxLength: 280}
+    preconditions:
+      - {property: status, notEquals: evacuating}
+    edits:
+      status: {value: evacuating}
+      statusNote: {param: reason}
