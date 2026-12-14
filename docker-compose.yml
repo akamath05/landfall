@@ -37,8 +37,11 @@ services:
       - ./data:/data
       - ./ontology:/ontology:ro
 
+  # API on :8080; also serves the map.
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,14 +64,6 @@ services:
       test: ["CMD-SHELL", "curl -fs localhost:8080/actuator/health/readiness"]
       interval: 5s
       retries: 60
-
-  frontend:
-    build: ./frontend
-    depends_on:
-      backend:
-        condition: service_healthy
-    ports:
-      - "3000:80"
 
 volumes:
   pgdata:
