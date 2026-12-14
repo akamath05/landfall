@@ -50,7 +50,7 @@ flowchart LR
   the search mappings and validates writes from it.
 - Postgres is the source of truth. Elasticsearch holds a copy for search and geo
   queries, kept in step through a transactional outbox.
-- `NOTES.md` explains each part and the trade-offs behind it.
+- [DESIGN.md](DESIGN.md) explains each part and the trade-offs behind it.
 
 ## Run it
 
