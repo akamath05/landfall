@@ -116,11 +116,13 @@ input, textarea { font: inherit; }
 .status span { font-weight: 400; text-transform: none; }
 
 .action {
+  --tone: var(--danger);
   display: block; width: 100%; padding: 7px 10px; border-radius: 6px;
-  border: 1px solid var(--danger); background: #fff; color: var(--danger); font-weight: 600;
+  border: 1px solid var(--tone); background: #fff; color: var(--tone); font-weight: 600;
 }
+.action.safe { --tone: var(--accent); }
 .action:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
-.action.danger { background: var(--danger); color: #fff; width: auto; }
+.action.solid { background: var(--tone); color: #fff; width: auto; }
 .action-form { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; }
 .action-form label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
 .action-form input, .action-form textarea {

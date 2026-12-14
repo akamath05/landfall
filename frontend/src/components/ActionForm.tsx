@@ -8,6 +8,7 @@ export interface ActionDef {
   parameters: Record<string, { type: string; required?: boolean; maxLength?: number }>;
   // The API sends unset fields as null.
   preconditions: { property: string; equals?: string | null; notEquals?: string | null }[];
+  edits: Record<string, { value?: string | null; param?: string | null }>;
 }
 
 interface Props {
@@ -43,11 +44,13 @@ export function ActionForm({ action, object, user, onUser }: Props) {
     },
   });
   const why = blocked(action, object);
+  // Red for the action that puts a hospital into evacuation, the accent color otherwise.
+  const tone = action.edits.status?.value === "evacuating" ? "action" : "action safe";
   const fields = run.error instanceof ApiError ? run.error.fields : {};
 
   if (!open) {
     return (
-      <button className="action" disabled={why !== null} title={why ?? undefined} onClick={() => setOpen(true)}>
+      <button className={tone} disabled={why !== null} title={why ?? undefined} onClick={() => setOpen(true)}>
         {why ?? action.displayName}
       </button>
     );
@@ -79,7 +82,7 @@ export function ActionForm({ action, object, user, onUser }: Props) {
       ))}
       {run.error && Object.keys(fields).length === 0 && <p className="error">{run.error.message}</p>}
       <div className="row">
-        <button type="submit" className="action danger" disabled={run.isPending}>
+        <button type="submit" className={`${tone} solid`} disabled={run.isPending}>
           {run.isPending ? "Saving…" : action.displayName}
         </button>
         <button type="button" className="link" onClick={() => setOpen(false)}>

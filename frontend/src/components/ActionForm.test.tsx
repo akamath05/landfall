@@ -10,6 +10,7 @@ const action: ActionDef = {
   displayName: "Mark evacuating",
   parameters: { reason: { type: "string", required: true, maxLength: 280 } },
   preconditions: [{ property: "status", equals: null, notEquals: "evacuating" }],
+  edits: { status: { value: "evacuating", param: null }, statusNote: { value: null, param: "reason" } },
 };
 
 const hospital: OntologyObject = {
