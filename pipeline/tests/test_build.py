@@ -91,16 +91,16 @@ def raw(tmp_path_factory) -> Path:
         "femaDeclarationString", "disasterNumber", "state", "declarationType", "declarationDate",
         "incidentType", "declarationTitle", "ihProgramDeclared", "iaProgramDeclared",
         "paProgramDeclared", "hmProgramDeclared", "incidentBeginDate", "incidentEndDate",
-        "fipsStateCode", "fipsCountyCode",
+        "tribalRequest", "fipsStateCode", "fipsCountyCode",
     ]
     ian = ["DR-4673-FL", "4673", "FL", "DR", "2022-09-29T00:00:00.000Z", "Hurricane", "HURRICANE IAN",
-           "1", "1", "1", "1", "2022-09-27T00:00:00.000Z", "2022-11-04T00:00:00.000Z", "12"]
+           "1", "1", "1", "1", "2022-09-27T00:00:00.000Z", "2022-11-04T00:00:00.000Z", "0", "12"]
     write_csv(d / "fema_declarations.csv", header, [
         ian + ["071"],
         ian + ["015"],
         ian + ["000"],
         ["FM-5000-TX", "5000", "TX", "FM", "2022-03-01T00:00:00.000Z", "Fire", "SOME FIRE",
-         "0", "0", "1", "0", "2022-03-01T00:00:00.000Z", "", "48", "201"],
+         "0", "0", "1", "0", "2022-03-01T00:00:00.000Z", "", "0", "48", "201"],
     ])
     return d
 

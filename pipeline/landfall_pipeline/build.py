@@ -313,6 +313,8 @@ def build_declarations(spark, raw: Path, storms: DataFrame):
                 program("paProgramDeclared", "PA"), program("hmProgramDeclared", "HM"),
             )).alias("programs"),
             F.countDistinct("fips").alias("countyCount"),
+            # Tribal declarations name reservations, not counties.
+            F.max(F.col("tribalRequest") == "1").alias("tribal"),
         )
         .withColumn("label", F.concat("declarationId", F.lit(": "), "title"))
     )

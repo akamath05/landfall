@@ -140,6 +140,7 @@ objectTypes:
       incidentEnd: {type: timestamp}
       programs: {type: string_array}
       countyCount: {type: integer}
+      tribal: {type: boolean}
 
 linkTypes:
   stormTrack:
