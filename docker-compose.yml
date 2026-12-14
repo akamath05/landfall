@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: landfall
+      POSTGRES_USER: landfall
+      POSTGRES_PASSWORD: landfall
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "landfall"]
+      interval: 5s
+      retries: 20
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.6
+    environment:
+      discovery.type: single-node
+      # Local development only: no TLS or passwords.
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms768m -Xmx768m
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs localhost:9200/_cluster/health?wait_for_status=yellow"]
+      interval: 5s
+      retries: 40
+
+  # Downloads raw data (cached in ./data/raw) and writes datasets to ./data/out, then exits.
+  pipeline:
+    build: ./pipeline
+    volumes:
+      - ./data:/data
+      - ./ontology:/ontology:ro
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      pipeline:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/landfall?reWriteBatchedInserts=true
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      LANDFALL_ONTOLOGY: /ontology/ontology.yaml
+      LANDFALL_DATA: /data/out
+    volumes:
+      - ./data:/data:ro
+      - ./ontology:/ontology:ro
+    ports:
+      - "8080:8080"
+    healthcheck:
+      # Ready only after datasets are loaded and indexed.
+      test: ["CMD-SHELL", "curl -fs localhost:8080/actuator/health/readiness"]
+      interval: 5s
+      retries: 60
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+
+volumes:
+  pgdata:
+  esdata:

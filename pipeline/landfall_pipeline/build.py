@@ -22,6 +22,7 @@ from .paths import ONTOLOGY, OUT, RAW
 
 STORM_INCIDENTS = ["Hurricane", "Tropical Storm", "Tropical Depression", "Coastal Storm"]
 COUNTY_SIMPLIFY_DEG = 0.005
+SWATH_SIMPLIFY_DEG = 0.01
 
 POINT_SCHEMA = T.StructType([
     T.StructField("stormId", T.StringType()),
@@ -66,9 +67,19 @@ def county_near(bc, lat, lon):
     return _county_index(bc).near(lat, lon)
 
 
-def counties_hit(bc, track):
+def swaths_for(bc, track):
     pts = [p.asDict() for p in track]
-    return geo.affected_counties(pts, _county_index(bc))
+    return [
+        (s["windKt"], json.dumps(geo.to_geojson(s["geom"], SWATH_SIMPLIFY_DEG)), s["counties"])
+        for s in geo.storm_swaths(pts, _county_index(bc))
+    ]
+
+
+SWATHS_TYPE = T.ArrayType(T.StructType([
+    T.StructField("windKt", T.IntegerType()),
+    T.StructField("geometry", T.StringType()),
+    T.StructField("counties", T.ArrayType(T.StringType())),
+]))
 
 
 def spark_session() -> SparkSession:
@@ -151,22 +162,36 @@ def build_tracks(spark, hurdat_path: Path, bc):
         )
         .withColumn(
             "geometry",
-            F.to_json(F.struct(
+            # A line needs two points; 31 early storms have a single fix.
+            F.when(F.size("track") >= 2, F.to_json(F.struct(
                 F.lit("LineString").alias("type"),
                 F.transform("track", lambda p: F.array(p["lon"], p["lat"])).alias("coordinates"),
-            )),
+            ))),
         )
         .cache()
     )
     return points, storms
 
 
-def build_swath_links(storms: DataFrame, bc) -> DataFrame:
-    hit = F.udf(lambda track: counties_hit(bc, track), T.MapType(T.StringType(), T.IntegerType()))
-    return (
+def build_swaths(storms: DataFrame, bc):
+    """WindSwath objects (one per storm and band) and storm -> county links that keep
+    the strongest band reaching each county."""
+    per_band = F.udf(lambda track: swaths_for(bc, track), SWATHS_TYPE)
+    swaths = (
         storms.filter("hasWindRadii")
-        .select(F.col("stormId").alias("from"), F.explode(hit("track")).alias("to", "windKt"))
+        .select("stormId", F.col("label").alias("stormLabel"), F.explode(per_band("track")).alias("s"))
+        .select("stormId", "stormLabel", "s.*")
+        .withColumn("swathId", F.concat_ws("-", "stormId", F.col("windKt").cast("string")))
+        .withColumn("label", F.concat("stormLabel", F.lit(" "), F.col("windKt").cast("string"), F.lit(" kt winds")))
+        .withColumn("countyCount", F.size("counties"))
+        .cache()
     )
+    affects = (
+        swaths.select(F.col("stormId").alias("from"), F.explode("counties").alias("to"), "windKt")
+        .groupBy("from", "to")
+        .agg(F.max("windKt").alias("windKt"))
+    )
+    return swaths, affects
 
 
 def add_storm_impact(storms: DataFrame, swath: DataFrame, counties: DataFrame) -> DataFrame:
@@ -329,8 +354,9 @@ def build(spark: SparkSession, raw: Path, out: Path, ontology: Ontology) -> dict
     county_ids = county_df.select(F.col("fips").alias("to"))
 
     points, storms = build_tracks(spark, raw / "hurdat2.txt", bc)
-    swath = build_swath_links(storms, bc).cache()
-    storms = add_storm_impact(storms, swath, county_df)
+    swaths, swath_links = build_swaths(storms, bc)
+    swath_links = swath_links.cache()
+    storms = add_storm_impact(storms, swath_links, county_df)
 
     hospitals = build_hospitals(spark, raw, zcta_path, bc)
     shelter_src, shelters = build_shelters(spark, raw, bc)
@@ -339,6 +365,7 @@ def build(spark: SparkSession, raw: Path, out: Path, ontology: Ontology) -> dict
     objects = {
         "Storm": storms,
         "TrackPoint": points,
+        "WindSwath": swaths,
         "County": county_df,
         "Hospital": hospitals.filter(F.col("lat").isNotNull()),
         "Shelter": shelters.filter(F.col("county").isNotNull()),
@@ -346,7 +373,8 @@ def build(spark: SparkSession, raw: Path, out: Path, ontology: Ontology) -> dict
     }
     links = {
         "stormTrack": points.select(F.col("stormId").alias("from"), F.col("pointId").alias("to")),
-        "stormAffectsCounty": swath,
+        "stormSwath": swaths.select(F.col("stormId").alias("from"), F.col("swathId").alias("to")),
+        "stormAffectsCounty": swath_links,
         "declarationForStorm": for_storm,
         "declarationCoversCounty": covers.join(county_ids, "to"),
         "hospitalInCounty": hospitals.filter(F.col("county").isNotNull())

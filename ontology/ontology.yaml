@@ -50,6 +50,19 @@ objectTypes:
       r50: {type: integer_array}
       r64: {type: integer_array}
 
+  WindSwath:
+    displayName: Wind swath
+    primaryKey: swathId
+    titleProperty: label
+    geometry: shape
+    properties:
+      swathId: {type: string}
+      stormId: {type: string}
+      label: {type: text}
+      # Everything the storm's winds of at least this speed passed over.
+      windKt: {type: integer}
+      countyCount: {type: integer}
+
   County:
     displayName: County
     primaryKey: fips
@@ -133,6 +146,11 @@ linkTypes:
     displayName: Track
     from: Storm
     to: TrackPoint
+    cardinality: one-to-many
+  stormSwath:
+    displayName: Wind swaths
+    from: Storm
+    to: WindSwath
     cardinality: one-to-many
   stormAffectsCounty:
     displayName: Affected counties

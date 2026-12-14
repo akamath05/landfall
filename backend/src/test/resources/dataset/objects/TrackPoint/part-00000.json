@@ -1,0 +1,2 @@
+{"pointId": "AL092022-202209281200", "stormId": "AL092022", "time": "2022-09-28T12:00:00Z", "status": "HU", "category": 4, "landfall": false, "lat": 26.0, "lon": -82.4, "windKt": 135, "pressureMb": 937, "r34": [150, 130, 100, 110], "r50": [80, 60, 50, 60], "r64": [45, 40, 30, 35]}
+{"pointId": "AL092022-202209281905", "stormId": "AL092022", "time": "2022-09-28T19:05:00Z", "status": "HU", "category": 4, "landfall": true, "lat": 26.7, "lon": -82.2, "windKt": 130, "pressureMb": 941, "r34": [150, 130, 100, 110], "r50": [80, 60, 50, 60], "r64": [45, 40, 30, 35]}

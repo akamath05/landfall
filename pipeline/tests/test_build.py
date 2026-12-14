@@ -122,7 +122,7 @@ def rows(out: Path, kind: str, name: str) -> list[dict]:
 def test_object_counts(built):
     _, m = built
     assert m["objects"] == {
-        "Storm": 2, "TrackPoint": 4, "County": 3, "Hospital": 2, "Shelter": 1, "Declaration": 1,
+        "Storm": 2, "TrackPoint": 4, "WindSwath": 3, "County": 3, "Hospital": 2, "Shelter": 1, "Declaration": 1,
     }
 
 
@@ -139,6 +139,11 @@ def test_storm_impact(built):
 
     links = {(l["to"], l["windKt"]) for l in rows(out, "links", "stormAffectsCounty")}
     assert links == {("12071", 64), ("12015", 64)}
+
+    swaths = {s["swathId"]: s for s in rows(out, "objects", "WindSwath")}
+    assert set(swaths) == {"AL092022-34", "AL092022-50", "AL092022-64"}
+    assert swaths["AL092022-64"]["label"] == "Ian (2022) 64 kt winds"
+    assert json.loads(swaths["AL092022-64"]["geometry"])["type"] in ("Polygon", "MultiPolygon")
 
 
 def test_hospitals_geocoded_and_placed(built):

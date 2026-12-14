@@ -88,19 +88,29 @@ class CountyIndex:
         return [self.fips[i] for i in self.tree.query(geom, predicate="intersects")]
 
 
+def storm_swaths(points: list[dict], index: CountyIndex) -> list[dict]:
+    """One entry per wind band the storm reached: its swath and the counties it touched."""
+    out = []
+    for band in BANDS:
+        s = swath(points, band)
+        if s is not None:
+            out.append({"windKt": band, "geom": s, "counties": index.overlapping(s)})
+    return out
+
+
 def affected_counties(points: list[dict], index: CountyIndex) -> dict[str, int]:
     """County fips -> strongest wind band (34/50/64 kt) that reached it."""
     out: dict[str, int] = {}
-    for band in BANDS:
-        s = swath(points, band)
-        if s is None:
-            continue
-        for fips in index.overlapping(s):
-            out[fips] = band
+    for sw in storm_swaths(points, index):
+        for fips in sw["counties"]:
+            out[fips] = sw["windKt"]
     return out
 
 
 def to_geojson(geom, tolerance: float = 0.0) -> dict:
     if tolerance:
         geom = geom.simplify(tolerance, preserve_topology=True)
-    return mapping(shapely.set_precision(geom, 1e-4))
+    geom = shapely.set_precision(geom, 1e-4)
+    if geom.geom_type == "GeometryCollection":
+        geom = unary_union([g for g in geom.geoms if g.geom_type in ("Polygon", "MultiPolygon")])
+    return mapping(geom)
