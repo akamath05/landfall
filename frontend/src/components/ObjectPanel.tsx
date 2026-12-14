@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, type LinkSummary, type Ontology } from "../lib/api";
 import { label, num, value } from "../lib/format";
 import type { Selection } from "../lib/hash";
-import { ActionForm, type ActionDef } from "./ActionForm";
+import { ActionForm, blocked, type ActionDef } from "./ActionForm";
 
 interface Props {
   selection: Selection;
@@ -81,9 +81,11 @@ export function ObjectPanel({ selection, ontology, user, onUser, onSelect, onClo
               {typeof o.properties.statusNote === "string" && <span> · {o.properties.statusNote}</span>}
             </div>
           )}
-          {actions.map((a) => (
-            <ActionForm key={a.name} action={a} object={o} user={user} onUser={onUser} />
-          ))}
+          {actions
+            .filter((a) => blocked(a, o) === null)
+            .map((a) => (
+              <ActionForm key={a.name} action={a} object={o} user={user} onUser={onUser} />
+            ))}
           <dl className="props">
             {Object.keys(type?.properties ?? o.properties)
               .filter((k) => !HIDDEN.has(k) && o.properties[k] !== undefined)

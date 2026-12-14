@@ -5,8 +5,8 @@ trade-off, and what would change with 100 times the data or traffic.
 
 Data flow in one line: public files -> Spark job -> object/link datasets (JSON lines)
 -> Java API loads them into Postgres (source of truth) and Elasticsearch (search and
-geo) -> React map reads the API -> the one write path (mark a hospital evacuating)
-goes through the API, which checks it, updates Postgres and Elasticsearch, and logs it.
+geo) -> React map reads the API -> writes (mark a hospital evacuating, reopen it) go
+through the API, which checks them, updates Postgres and Elasticsearch, and logs them.
 
 ## 1. Pipeline (PySpark)
 
@@ -71,14 +71,16 @@ whose source changed).
 
 **What it is.** `ontology/ontology.yaml` is the one place that says what exists:
 seven object types (Storm, TrackPoint, WindSwath, County, Hospital, Shelter,
-Declaration), their properties and types, seven link types with cardinality, and one
-action type. The pipeline checks its output against it; the API loads it at startup
-to build the Elasticsearch mappings, validate writes and run the action.
+Declaration), their properties and types, seven link types with cardinality, and two
+action types. The pipeline checks its output against it; the API loads it at startup
+to build the Elasticsearch mappings, validate writes and run the actions.
 
 **Why a schema file instead of one Java class per type.** Adding a property or a new
 type is a YAML change plus pipeline output; the storage, search and API code is
-generic over types. The trade-off is weaker compile-time typing in Java, which is
-why the API validates every write against the schema at runtime.
+generic over types. The same goes for actions: `reopen` was added after
+`markEvacuating` with a YAML change and no Java code. The trade-off is weaker
+compile-time typing in Java, which is why the API validates every write against the
+schema at runtime.
 
 **Why links are separate rows, not foreign keys inside objects.** Many-to-many links
 (storm affects county) need their own table anyway, links can carry properties
@@ -153,10 +155,12 @@ returning every point.
 
 ## 5. Action and audit log
 
-**What it does.** The ontology declares one action, `markEvacuating`, on Hospital:
-one required parameter `reason` (max 280 chars), a precondition `status !=
+**What it does.** The ontology declares two actions on Hospital. `markEvacuating`
+has one required parameter `reason` (max 280 chars), a precondition `status !=
 evacuating`, and two edits (`status = evacuating`, `statusNote = reason`).
-`ActionService.apply` runs:
+`reopen` is the reverse: an optional `note`, the precondition `status =
+evacuating`, and the edits `status = open`, `statusNote = note`. The panel shows
+only the actions whose preconditions hold. `ActionService.apply` runs:
 1. Check parameters against the declaration (`ParameterValidator`) and require a
    user name (header `X-Landfall-User`). Problems -> 400 with a message per field.
 2. In one transaction: `SELECT ... FOR UPDATE` the hospital row, check
@@ -204,7 +208,7 @@ and its history from the audit log. The URL hash holds the view
 
 **State: TanStack Query plus `useState`, no Redux.** Almost all state here is server
 data: storms, objects, links, search results. TanStack Query caches it by request,
-removes duplicate requests, and after the action invalidates exactly the queries
+removes duplicate requests, and after an action invalidates exactly the queries
 that can change (the object, its history, the swath results, search). What is left
 is a handful of values owned by `App` (selected storm and object, slider time, layer
 toggles, user name) and passed one or two levels down. Redux would add a store,
@@ -237,7 +241,7 @@ container. In production the static files would sit on a CDN.
 
 **Tests.** Pipeline: 13 pytest tests on hand-made fixtures of every source file.
 Backend: 15 JUnit tests; 6 of them start real Postgres and Elasticsearch with
-Testcontainers and exercise search, geo queries, the action (400/409/200) and the
+Testcontainers and exercise search, geo queries, both actions (400/409/200) and the
 outbox. Frontend: 15 Vitest tests (wind field geometry, interpolation, routing, the
 action form against a mocked API). GitHub Actions runs the three suites in parallel.
 

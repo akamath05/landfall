@@ -200,3 +200,14 @@ actionTypes:
     edits:
       status: {value: evacuating}
       statusNote: {param: reason}
+
+  reopen:
+    displayName: Reopen
+    objectType: Hospital
+    parameters:
+      note: {type: string, maxLength: 280}
+    preconditions:
+      - {property: status, equals: evacuating}
+    edits:
+      status: {value: open}
+      statusNote: {param: note}

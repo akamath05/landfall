@@ -4,8 +4,8 @@ Hurricane response data on a map. A Spark job joins NOAA storm tracks, FEMA
 disaster declarations, CMS hospitals, FEMA shelters and Census counties into typed
 objects and links. A Spring Boot API serves them from Postgres and Elasticsearch,
 and a React map shows where a storm's winds reached, which counties and hospitals
-were inside, and lets a user mark a hospital as evacuating, with every change
-recorded in an audit log.
+were inside, and lets a user mark a hospital as evacuating and reopen it, with
+every change recorded in an audit log.
 
 ![Hurricane Ian at its Florida landfall](docs/ian.png)
 
@@ -17,9 +17,9 @@ recorded in an audit log.
   inside each wind band, and the FEMA declarations that followed.
 - Track playback: the 34/50/64-kt wind field moves along the track.
 - Search across all object types, with prefix matching and filters.
-- One write action, *Mark evacuating* on a hospital: validated, locked, applied in
-  one transaction, logged with who, when and the before/after values, and visible
-  in search before the request returns.
+- Two write actions on a hospital, *Mark evacuating* and *Reopen*, declared in the
+  ontology: validated, locked, applied in one transaction, logged with who, when
+  and the before/after values, and visible in search before the request returns.
 
 ![A hospital marked evacuating, with its history](docs/hospital.png)
 
@@ -46,7 +46,7 @@ flowchart LR
 ```
 
 - `ontology/ontology.yaml` declares the object types, their properties, the link
-  types and the action. The pipeline checks its output against it; the API builds
+  types and the actions. The pipeline checks its output against it; the API builds
   the search mappings and validates writes from it.
 - Postgres is the source of truth. Elasticsearch holds a copy for search and geo
   queries, kept in step through a transactional outbox.

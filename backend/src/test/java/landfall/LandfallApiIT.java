@@ -108,7 +108,7 @@ class LandfallApiIT {
     }
 
     @Test
-    void markEvacuatingValidatesUpdatesAndAudits() throws Exception {
+    void evacuateAndReopenValidateUpdateAndAudit() throws Exception {
         String body = """
                 {"objectId": "450068", "parameters": {"reason": "Flooding on Fannin St"}}""";
         mvc.perform(post("/api/actions/markEvacuating").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -140,6 +140,21 @@ class LandfallApiIT {
         mvc.perform(get("/api/actions/log").param("objectType", "Hospital").param("objectId", "450068"))
                 .andExpect(jsonPath("$", hasSize(1)));
         assertThat(jdbc.sql("select count(*) from search_outbox").query(Long.class).single()).isZero();
+
+        String reopen = """
+                {"objectId": "450068", "parameters": {}}""";
+        mvc.perform(post("/api/actions/reopen").contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Landfall-User", "tester").content(reopen))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.object.properties.status").value("open"))
+                .andExpect(jsonPath("$.audit.before.statusNote").value("Flooding on Fannin St"));
+        mvc.perform(post("/api/actions/reopen").contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Landfall-User", "tester").content(reopen))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/search").param("type", "Hospital").param("filter", "status:evacuating"))
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/actions/log").param("objectType", "Hospital").param("objectId", "450068"))
+                .andExpect(jsonPath("$", hasSize(2)));
     }
 
     @Test
