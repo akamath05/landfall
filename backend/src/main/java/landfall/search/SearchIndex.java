@@ -104,11 +104,15 @@ public class SearchIndex {
         return failed;
     }
 
-    /** Indexes one changed object and waits until searches can see it. */
+    /**
+     * Indexes one changed object and makes it searchable before returning. An explicit
+     * refresh takes milliseconds; wait_for would wait for the next scheduled refresh (1 s).
+     * Fine at a few writes a second; at high write rates each refresh makes a tiny segment.
+     */
     public void index(OntologyObject o) {
         ObjectType t = ontology.objectType(o.type());
         Map<String, Object> doc = document(t, o);
-        call(() -> es.index(x -> x.index(indexName(t.name())).id(o.id()).document(doc).refresh(Refresh.WaitFor)));
+        call(() -> es.index(x -> x.index(indexName(t.name())).id(o.id()).document(doc).refresh(Refresh.True)));
     }
 
     public long count(ObjectType t) {
