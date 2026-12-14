@@ -16,6 +16,7 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from . import geo, hurdat2, refdata
+from .names import title_case
 from .fetch import SHELTER_FIELDS
 from .ontology import Ontology
 from .paths import ONTOLOGY, OUT, RAW
@@ -111,6 +112,10 @@ def category(wind, status):
         .when(wind >= 137, 5).when(wind >= 113, 4).when(wind >= 96, 3)
         .when(wind >= 83, 2).when(wind >= 64, 1).otherwise(0)
     )
+
+
+def titled(col) -> F.Column:
+    return F.udf(lambda s: title_case(s), T.StringType())(col)
 
 
 def build_counties(spark, counties, population) -> DataFrame:
@@ -227,9 +232,9 @@ def build_hospitals(spark, raw: Path, zcta_path: Path, bc):
         .join(zcta, "zip5", "left")
         .select(
             F.col("facility_id").alias("hospitalId"),
-            F.initcap("Facility Name").alias("name"),
-            F.initcap("Address").alias("address"),
-            F.initcap("City/Town").alias("city"),
+            titled("Facility Name").alias("name"),
+            titled("Address").alias("address"),
+            titled("City/Town").alias("city"),
             F.col("State").alias("state"),
             F.col("zip5").alias("zip"),
             F.upper("County/Parish").alias("cmsCounty"),
@@ -255,12 +260,12 @@ def build_shelters(spark, raw: Path, bc):
     df = (
         src.select(
             F.col("shelter_id").cast("string").alias("shelterId"),
-            F.initcap(F.trim("shelter_name")).alias("name"),
-            F.initcap(F.trim("address_1")).alias("address"),
-            F.initcap(F.trim("city")).alias("city"),
+            titled("shelter_name").alias("name"),
+            titled("address_1").alias("address"),
+            titled("city").alias("city"),
             F.trim("state").alias("state"),
             F.trim("zip").alias("zip"),
-            F.initcap(F.trim("org_organization_name")).alias("organization"),
+            titled("org_organization_name").alias("organization"),
             F.col("evacuation_capacity").cast("int").alias("evacuationCapacity"),
             F.col("post_impact_capacity").cast("int").alias("postImpactCapacity"),
             yes_no("wheelchair_accessible").alias("wheelchairAccessible"),
@@ -302,7 +307,7 @@ def build_declarations(spark, raw: Path, storms: DataFrame):
         .agg(
             F.min(try_int("disasterNumber")).alias("disasterNumber"),
             F.min("declarationType").alias("declarationType"),
-            F.initcap(F.min("declarationTitle")).alias("title"),
+            titled(F.min("declarationTitle")).alias("title"),
             F.min("incidentType").alias("incidentType"),
             F.min("state").alias("state"),
             F.min("declared").alias("declarationDate"),
