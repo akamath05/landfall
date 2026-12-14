@@ -30,12 +30,20 @@ def load_counties(shp_zip: Path) -> list[County]:
     return out
 
 
-def load_population(path: Path) -> dict[str, int]:
+def load_population(counties: Path, puerto_rico: Path) -> dict[str, int]:
+    """County FIPS -> July 2025 population estimate, Puerto Rico included."""
     pop = {}
-    with open(path, newline="", encoding="latin-1") as f:
+    with open(counties, newline="", encoding="latin-1") as f:
         for r in csv.DictReader(f):
             if r["SUMLEV"] == "050":
-                pop[r["STATE"] + r["COUNTY"]] = int(r["POPESTIMATE2024"])
+                pop[r["STATE"] + r["COUNTY"]] = int(r["POPESTIMATE2025"])
+    latest = {}
+    with open(puerto_rico, newline="", encoding="latin-1") as f:
+        for r in csv.DictReader(f):
+            fips, year = "72" + r["MUNICIPIO"], int(r["YEAR"])
+            if r["SUMLEV"] == "050" and year >= latest.get(fips, 0):
+                latest[fips] = year
+                pop[fips] = int(r["POPESTIMATE"])
     return pop
 
 

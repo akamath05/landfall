@@ -11,6 +11,7 @@ from shapely.geometry import box
 
 from landfall_pipeline.build import build
 from landfall_pipeline.ontology import Ontology
+from landfall_pipeline.refdata import load_population
 
 ONTOLOGY = Path(__file__).resolve().parents[2] / "ontology" / "ontology.yaml"
 
@@ -56,9 +57,12 @@ def raw(tmp_path_factory) -> Path:
         for ext in ("shp", "shx", "dbf"):
             z.write(f"{shp}.{ext}", f"counties.{ext}")
 
-    write_csv(d / "county_population.csv", ["SUMLEV", "STATE", "COUNTY", "POPESTIMATE2024"], [
+    write_csv(d / "county_population_2025.csv", ["SUMLEV", "STATE", "COUNTY", "POPESTIMATE2025"], [
         ["040", "12", "000", 1], ["050", "12", "071", 800_000], ["050", "12", "015", 200_000],
         ["050", "48", "201", 5_000_000],
+    ])
+    write_csv(d / "pr_population_2025.csv", ["SUMLEV", "MUNICIPIO", "NAME", "YEAR", "POPESTIMATE"], [
+        ["050", "127", "San Juan Municipio", "1", 342_263], ["050", "127", "San Juan Municipio", "7", 329_737],
     ])
 
     write_csv(d / "cms_hospitals.csv", [
@@ -172,3 +176,10 @@ def test_declaration_linked_to_storm_and_counties(built):
 def test_shelter_without_county_is_dropped(built):
     _, m = built
     assert m["quality"]["sheltersDroppedNoCounty"] == 1
+
+
+def test_population_includes_puerto_rico(raw):
+    pop = load_population(raw / "county_population_2025.csv", raw / "pr_population_2025.csv")
+    assert pop["12071"] == 800_000
+    assert pop["72127"] == 329_737  # the latest year, not the 2020 base
+    assert "12000" not in pop

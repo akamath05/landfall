@@ -353,7 +353,7 @@ def write(df: DataFrame, path: Path) -> int:
 def build(spark: SparkSession, raw: Path, out: Path, ontology: Ontology) -> dict:
     started = time.time()
     counties = refdata.load_counties(raw / "counties_500k.zip")
-    population = refdata.load_population(raw / "county_population.csv")
+    population = refdata.load_population(raw / "county_population_2025.csv", raw / "pr_population_2025.csv")
     bc = spark.sparkContext.broadcast([(c.fips, c.geom.wkb) for c in counties])
     zcta_path = refdata.extract_zcta(raw / "zcta_centroids.zip", out / "_work")
 

@@ -22,9 +22,12 @@ FILES = {
     "d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv",
     # Census cartographic county boundaries, 1:500k.
     "counties_500k.zip": "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_500k.zip",
-    # Census county population estimates (vintage 2024).
-    "county_population.csv": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/"
-    "counties/totals/co-est2024-alldata.csv",
+    # Census population estimates (vintage 2025). Puerto Rico's municipios are in a
+    # separate file; its rows repeat per year.
+    "county_population_2025.csv": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/"
+    "counties/totals/co-est2025-alldata.csv",
+    "pr_population_2025.csv": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/"
+    "puerto-rico/asrh/cc-est2025-agesex-72.csv",
     # ZIP code centroids, fallback when an address does not geocode.
     "zcta_centroids.zip": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/"
     "2024_Gaz_zcta_national.zip",

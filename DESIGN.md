@@ -19,7 +19,7 @@ into `data/raw` (kept, so rebuilds are reproducible). `build.py` is one Spark jo
 | FEMA disaster declarations (OpenFEMA) | 70,702 rows, 15,619 storm-related | 537 Declaration |
 | CMS Hospital General Information | 5,435 | 5,399 Hospital |
 | FEMA National Shelter System | 71,937 | 69,372 Shelter |
-| Census county boundaries + population | 3,235 | 3,235 County |
+| Census county boundaries + 2025 population | 3,235 | 3,235 County |
 
 Links: storm -> track points, storm -> affected counties (14,455), declaration ->
 storm (448), declaration -> counties, hospital -> county, shelter -> county.
@@ -56,9 +56,10 @@ if the inputs grow (e.g. global IBTrACS tracks, NWS alerts). HURDAT2 is a block
 format (a header line, then N data lines), so it is parsed by a small Python
 function and handed to Spark as rows; everything after that is Spark.
 
-**Known gaps.** Puerto Rico population is missing (the Census county estimates file
-excludes it). Wind radii are the maximum extent in each quadrant, so the swath is an
-upper bound, not a damage footprint.
+**Known gaps.** Wind radii are the maximum extent in each quadrant, so the swath is
+an upper bound, not a damage footprint. Census publishes no estimates for Guam, the
+Virgin Islands, American Samoa or the Northern Marianas, so those 13 county
+equivalents have no population.
 
 **At 100x.** HURDAT2 parsing on the driver becomes the bottleneck: split the file by
 storm first, then parse in parallel. Swap Python UDFs for Sedona (spatial SQL in the
