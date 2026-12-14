@@ -219,9 +219,13 @@ effects only call `setData` on the GeoJSON sources. Re-creating the map on every
 render would rebuild the WebGL context and refetch tiles. Area fills fade as you zoom
 in so street labels stay readable.
 
+**Bundle.** MapLibre goes into its own chunk (1.1 MB, 300 kB gzipped), so a change
+to the app does not make browsers download it again. The app itself is 280 kB
+(87 kB gzipped).
+
 **At 100x.** 70,000 shelters as one GeoJSON response is too much for the browser;
 switch to vector tiles (Elasticsearch can serve them from a query with its `_mvt`
-endpoint) and cluster points at low zoom. Split MapLibre into its own chunk.
+endpoint) and cluster points at low zoom.
 
 ## 7. Running it, tests and CI
 
